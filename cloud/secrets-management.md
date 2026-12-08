@@ -1,6 +1,6 @@
 # Secrets and key management
 
-The insecure baseline contains `password = "ApexBank!2026"` in
+The insecure baseline hardcodes a master password in
 `cloud/terraform/insecure/main.tf`, and it is there on purpose. It is the single
 most common cloud security failure in real repositories, it is one line, and it
 survives review because it looks like a placeholder. Everything below exists to
