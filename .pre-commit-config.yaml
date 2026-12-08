@@ -1,0 +1,38 @@
+# Local hooks, so the cheapest failures happen before the push.
+#
+#   pip install pre-commit && pre-commit install
+#
+# CI runs the same checks again; the point of these is speed of feedback, not
+# replacing the gate.
+
+repos:
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        name: detect-secrets (block new secrets)
+        # The insecure baseline in cloud/terraform/insecure/main.tf contains a
+        # hardcoded password ON PURPOSE, as a teaching example. It is excluded
+        # here with a visible rule rather than by disabling the hook.
+        exclude: ^cloud/terraform/insecure/
+
+  - repo: local
+    hooks:
+      - id: checkov-hardened
+        name: checkov on the hardened build
+        entry: checkov -d cloud/terraform/hardened --config-file cloud/policy/checkov.yaml -o cli
+        language: system
+        pass_filenames: false
+        files: ^cloud/terraform/hardened/
+
+      - id: detection-tests
+        name: detection rule tests
+        entry: python3 cloud/detection/tests/test_detections.py
+        language: system
+        pass_filenames: false
+        files: ^cloud/detection/
+
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.96.1
+    hooks:
+      - id: terraform_fmt

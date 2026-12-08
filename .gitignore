@@ -120,3 +120,10 @@ docs/
 # Local QA backup and captured pages
 _backup-pre-qa/
 _qa/
+
+# Cloud security layer: the code and its documents are the deliverable here, so
+# this tree is exempt from the "README only" rule above.
+!cloud/
+!cloud/**
+!evidence/cloud/
+!evidence/cloud/**

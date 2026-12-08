@@ -1,0 +1,18 @@
+ok   01_root_console_login.sql [attack] e01
+ok   01_root_console_login.sql [benign] no rows, as expected
+ok   02_iam_policy_widened.sql [attack] e03
+ok   02_iam_policy_widened.sql [benign] no rows, as expected
+ok   03_database_port_opened_to_world.sql [attack] e04
+ok   03_database_port_opened_to_world.sql [benign] no rows, as expected
+ok   04_access_key_created.sql [attack] e06
+ok   04_access_key_created.sql [benign] no rows, as expected
+ok   05_public_storage_exposure.sql [attack] e07
+ok   05_public_storage_exposure.sql [benign] no rows, as expected
+ok   06_audit_trail_tampering.sql [attack] e09
+ok   06_audit_trail_tampering.sql [benign] no rows, as expected
+ok   07_key_destruction.sql [attack] e11
+ok   07_key_destruction.sql [benign] no rows, as expected
+ok   08_console_login_failure_spike.sql [attack] 203.0.113.9
+ok   08_console_login_failure_spike.sql [benign] no rows, as expected
+
+16/16 assertions passed

@@ -134,7 +134,7 @@ the evidence prefix.
 - Only then investigate who did it.
 
 **Recover**
-- If the windowhas passed, the data is gone. Prove what survived by restoring
+- If the window has passed, the data is gone. Prove what survived by restoring
   from the most recent backup that is *not* under that key and comparing row
   counts with `automation/powershell` restore drills. That comparison is the
   only honest statement of loss.

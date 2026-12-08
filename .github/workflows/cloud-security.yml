@@ -1,0 +1,87 @@
+name: Cloud security gate
+
+# Every control under cloud/ is enforced here or it is a suggestion.
+# Four jobs, each with a job to do that a reviewer can point at.
+#
+# The existing Repository validation workflow is separate and unchanged; this
+# one covers the cloud layer only, and the path filters keep it out of the way
+# of database-only changes.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cloud/**"
+      - ".github/workflows/cloud-security.yml"
+      - ".pre-commit-config.yaml"
+  pull_request:
+    paths:
+      - "cloud/**"
+      - ".github/workflows/cloud-security.yml"
+      - ".pre-commit-config.yaml"
+  schedule:
+    # Weekly, so a CVE published on a quiet weekend still gets found.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iac:
+    name: IaC policy gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install checkov
+        run: pip install --disable-pip-version-check checkov==3.4.14
+
+      - name: Hardened build must pass
+        run: checkov -d cloud/terraform/hardened --config-file cloud/policy/checkov.yaml -o cli
+
+      - name: Baseline must fail, and the house rules must run
+        run: ./cloud/policy/run_policy_gate.sh
+
+  terraform:
+    name: Terraform format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - name: Formatting
+        run: terraform fmt -check -recursive -diff cloud/terraform
+
+  detections:
+    name: Detection rule tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run rule tests
+        run: python3 cloud/detection/tests/test_detections.py
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: gitleaks (push protection is the first line, this is the second)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

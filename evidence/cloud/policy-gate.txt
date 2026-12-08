@@ -1,0 +1,15 @@
+== 1. hardened must pass ==
+terraform scan results:
+
+Passed checks: 193, Failed checks: 0, Skipped checks: 0
+
+
+
+== 2. baseline must fail ==
+Passed checks: 39, Failed checks: 42, Skipped checks: 0
+
+== 3. house rules must have run ==
+ok   CKV_AWS_9001 executed
+ok   CKV_AWS_9002 executed
+
+policy gate passed: hardened clean, baseline caught, house rules live
