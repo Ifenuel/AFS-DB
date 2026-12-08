@@ -35,7 +35,7 @@ Nothing is typed by hand, and both commands exit non-zero on failure, so they
 work as a gate rather than a report.
 
 ```
-./cloud/policy/run_policy_gate.sh
+bash cloud/policy/run_policy_gate.sh
   hardened build   : Passed 193, Failed 0
   insecure baseline: Passed 39, Failed 42    (48 without the six documented exceptions)
   house rules      : CKV_AWS_9001 and CKV_AWS_9002 confirmed executed
@@ -55,7 +55,7 @@ From the repository root:
 ```bash
 pip install checkov==3.4.14
 
-./cloud/policy/run_policy_gate.sh
+bash cloud/policy/run_policy_gate.sh
 python3 cloud/detection/tests/test_detections.py
 ```
 

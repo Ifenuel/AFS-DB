@@ -46,7 +46,7 @@ The four investigations are published as individual pages under `site/case-p01.h
 `cloud/` carries the same control objectives into the account that holds these databases: identity
 and network boundaries in Terraform, eight tested CloudTrail detections, a checkov gate with two
 house rules, key management, a threat model and five incident runbooks. None of it needs an AWS
-account. `./cloud/policy/run_policy_gate.sh` scores the hardened build at 193 passed and 0 failed
+account. `bash cloud/policy/run_policy_gate.sh` scores the hardened build at 193 passed and 0 failed
 while the deliberately insecure baseline fails 42, and `python3 cloud/detection/tests/test_detections.py`
 runs sixteen assertions across attack and benign fixtures. Index and limits:
 [cloud/README.md](cloud/README.md).

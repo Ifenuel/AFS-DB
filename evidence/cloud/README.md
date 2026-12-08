@@ -9,7 +9,7 @@ cannot reproduce is a claim, not evidence.
 ## policy-gate.txt
 
 ```
-./cloud/policy/run_policy_gate.sh > evidence/cloud/policy-gate.txt 2>&1
+bash cloud/policy/run_policy_gate.sh > evidence/cloud/policy-gate.txt 2>&1
 ```
 
 Produced with checkov 3.4.14 and `cloud/policy/checkov.yaml`, on a Linux host
@@ -39,7 +39,7 @@ against SQLite with a `json_extract_scalar` shim — not a paraphrase of it.
 
 ```bash
 pip install checkov==3.4.14
-./cloud/policy/run_policy_gate.sh
+bash cloud/policy/run_policy_gate.sh
 python3 cloud/detection/tests/test_detections.py
 ```
 

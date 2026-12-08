@@ -27,7 +27,7 @@ checkov -d cloud/terraform/hardened --config-file cloud/policy/checkov.yaml -o c
 Or both directions plus the house-rule assertion in one shot:
 
 ```bash
-./cloud/policy/run_policy_gate.sh
+bash cloud/policy/run_policy_gate.sh
 ```
 
 Nothing here needs AWS credentials. Checkov reads the HCL; it never talks to the
