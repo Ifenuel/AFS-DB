@@ -1,0 +1,91 @@
+// AFS-DB cloud detection -- Azure parity
+//
+// The same eight control objectives as cloud/detection/aws/queries, expressed
+// in KQL for a Microsoft-first tenant (Log Analytics / Sentinel). The objective
+// is the transferable asset; the syntax is not.
+//
+// Tables: AzureActivity (control plane), SigninLogs (Entra ID),
+//         AuditLogs (directory changes).
+
+// ---------------------------------------------------------------------------
+// 01 -- Privileged role assigned (Azure's "root login" equivalent: the moment
+//       standing access above the workload's need is created)
+// ---------------------------------------------------------------------------
+AuditLogs
+| where OperationName in ("Add member to role", "Add eligible member to role")
+| extend TargetUser = tostring(TargetResources[0].userPrincipalName)
+| extend Role = tostring(TargetResources[0].modifiedProperties[1].newValue)
+| where Role has_any ("Global Administrator", "Privileged Role Administrator", "Owner", "User Access Administrator")
+| project TimeGenerated, OperationName, InitiatedBy, TargetUser, Role, Result
+
+// ---------------------------------------------------------------------------
+// 02 -- Policy or role definition changed (persistence)
+// ---------------------------------------------------------------------------
+AzureActivity
+| where OperationNameValue in (
+    "MICROSOFT.AUTHORIZATION/ROLEDEFINITIONS/WRITE",
+    "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "MICROSOFT.AUTHORIZATION/POLICYASSIGNMENTS/WRITE")
+| where ActivityStatusValue == "Success"
+| where Caller !endswith "terraform-pipeline"   // allow-list the deployment identity
+| project TimeGenerated, OperationNameValue, Caller, ResourceId, Properties
+
+// ---------------------------------------------------------------------------
+// 03 -- Database port opened to the internet
+// ---------------------------------------------------------------------------
+AzureActivity
+| where OperationNameValue in (
+    "MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/SECURITYRULES/WRITE",
+    "MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/WRITE")
+| where ActivityStatusValue == "Success"
+| where Properties has_any ("0.0.0.0/0", "Internet", "Any", "1433", "3389", "22")
+| project TimeGenerated, OperationNameValue, Caller, ResourceId, Properties
+
+// ---------------------------------------------------------------------------
+// 04 -- Durable credential created (service principal secret or certificate)
+// ---------------------------------------------------------------------------
+AuditLogs
+| where OperationName in ("Add service principal credentials", "Update application - Certificates and secrets management")
+| extend Target = tostring(TargetResources[0].displayName)
+| project TimeGenerated, OperationName, InitiatedBy, Target, Result
+
+// ---------------------------------------------------------------------------
+// 05 -- Storage made public
+// ---------------------------------------------------------------------------
+AzureActivity
+| where OperationNameValue has "MICROSOFT.STORAGE/STORAGEACCOUNTS"
+| where ActivityStatusValue == "Success"
+| where Properties has_any ("allowBlobPublicAccess", "publicAccess", "Container")
+| where Properties !has "\"allowBlobPublicAccess\":false"
+| project TimeGenerated, OperationNameValue, Caller, ResourceId, Properties
+
+// ---------------------------------------------------------------------------
+// 06 -- Diagnostic settings or audit trail removed
+// ---------------------------------------------------------------------------
+AzureActivity
+| where OperationNameValue in (
+    "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE",
+    "MICROSOFT.OPERATIONALINSIGHTS/WORKSPACES/DELETE",
+    "MICROSOFT.INSIGHTS/ACTIONGROUPS/DELETE")
+| where ActivityStatusValue == "Success"
+| project TimeGenerated, OperationNameValue, Caller, ResourceId
+
+// ---------------------------------------------------------------------------
+// 07 -- Key vault key deleted, purged or given wide access
+// ---------------------------------------------------------------------------
+AzureActivity
+| where OperationNameValue in (
+    "MICROSOFT.KEYVAULT/VAULTS/KEYS/DELETE",
+    "MICROSOFT.KEYVAULT/VAULTS/DELETE",
+    "MICROSOFT.KEYVAULT/VAULTS/ACCESS POLICIES/WRITE")
+| where ActivityStatusValue == "Success"
+| project TimeGenerated, OperationNameValue, Caller, ResourceId
+
+// ---------------------------------------------------------------------------
+// 08 -- Sign-in failure spike per source address
+// ---------------------------------------------------------------------------
+SigninLogs
+| where ResultType != 0
+| summarize FailedAttempts = count(), Principals = dcount(UserPrincipalName) by IPAddress, bin(TimeGenerated, 1h)
+| where FailedAttempts >= 10
+| order by FailedAttempts desc
