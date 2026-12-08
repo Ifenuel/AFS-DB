@@ -11,8 +11,10 @@
 # has no __init__.py. Without this assertion the gate can report success while
 # running none of the rules this repository wrote for itself.
 #
-# Usage: ./cloud/policy/run_policy_gate.sh
+# Usage: bash cloud/policy/run_policy_gate.sh
 # Requires: checkov 3.4.x on PATH (pip install checkov==3.4.14)
+
+export LC_ALL=C
 
 set -euo pipefail
 

@@ -49,7 +49,7 @@ jobs:
         run: checkov -d cloud/terraform/hardened --config-file cloud/policy/checkov.yaml -o cli
 
       - name: Baseline must fail, and the house rules must run
-        run: ./cloud/policy/run_policy_gate.sh
+        run: bash cloud/policy/run_policy_gate.sh
 
   terraform:
     name: Terraform format
